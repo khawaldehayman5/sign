@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PDF Drawing Tool</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: #f0f2f5;
+      padding: 20px;
+    }
+
+    .container {
+      max-width: 1400px;
+      margin: 0 auto;
+    }
+
+    h1 {
+      text-align: center;
+      color: #333;
+      margin-bottom: 30px;
+    }
+
+    .upload-section {
+      background: white;
+      padding: 30px;
+      border-radius: 10px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+      margin-bottom: 20px;
+      text-align: center;
+    }
+
+    .file-input-wrapper {
+      position: relative;
+      display: inline-block;
+    }
+
+    .file-input-wrapper input[type=file] {
+      display: none;
+    }
+
+    .file-input-label {
+      background: #4CAF50;
+      color: white;
+      padding: 12px 30px;
+      border-radius: 5px;
+      cursor: pointer;
+      transition: background 0.3s;
+      display: inline-block;
+    }
+
+    .file-input-label:hover {
+      background: #45a049;
+    }
+
+    .toolbar {
+      background: white;
+      padding: 15px;
+      border-radius: 10px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+      margin-bottom: 20px;
+      display: none;
+      align-items: center;
+      gap: 15px;
+      flex-wrap: wrap;
+    }
+
+    .toolbar.active {
+      display: flex;
+    }
+
+    .toolbar label {
+      font-weight: 600;
+      color: #555;
+    }
+
+    .toolbar input[type=color] {
+      width: 50px;
+      height: 40px;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+
+    .toolbar input[type=range] {
+      width: 150px;
+    }
+
+    .toolbar button {
+      padding: 10px 20px;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+      font-weight: 600;
+      transition: all 0.3s;
+    }
+
+    .btn-clear {
+      background: #ff5722;
+      color: white;
+    }
+
+    .btn-clear:hover {
+      background: #e64a19;
+    }
+
+    .btn-save {
+      background: #2196F3;
+      color: white;
+    }
+
+    .btn-save:hover {
+      background: #1976D2;
+    }
+
+    .canvas-container {
+      background: white;
+      padding: 20px;
+      border-radius: 10px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+      display: none;
+      text-align: center;
+    }
+
+    .canvas-container.active {
+      display: block;
+    }
+
+    .page-controls {
+      margin-bottom: 15px;
+    }
+
+    .page-controls button {
+      padding: 8px 16px;
+      margin: 0 5px;
+      border: none;
+      background: #666;
+      color: white;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+
+    .page-controls button:hover {
+      background: #555;
+    }
+
+    .page-controls button:disabled {
+      background: #ccc;
+      cursor: not-allowed;
+    }
+
+    #pdfCanvas {
+      border: 2px solid #ddd;
+      max-width: 100%;
+      cursor: crosshair;
+      display: block;
+      margin: 0 auto;
+    }
+
+    .message {
+      padding: 15px;
+      margin: 20px 0;
+      border-radius: 5px;
+      text-align: center;
+      font-weight: 600;
+    }
+
+    .message.success {
+      background: #d4edda;
+      color: #155724;
+      border: 1px solid #c3e6cb;
+    }
+
+    .message.error {
+      background: #f8d7da;
+      color: #721c24;
+      border: 1px solid #f5c6cb;
+    }
+
+    .download-link {
+      display: inline-block;
+      margin-top: 10px;
+      padding: 10px 20px;
+      background: #4CAF50;
+      color: white;
+      text-decoration: none;
+      border-radius: 5px;
+    }
+
+    .download-link:hover {
+      background: #45a049;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>📝 PDF Drawing Tool</h1>
+    
+    <div class="upload-section">
+      <div class="file-input-wrapper">
+        <label class="file-input-label" for="pdfFile">
+          Choose PDF File
+        </label>
+        <input type="file" id="pdfFile" accept="application/pdf">
+      </div>
+      <p style="margin-top: 15px; color: #666;">Upload a PDF file to start drawing</p>
+    </div>
+
+    <div class="toolbar" id="toolbar">
+      <label>Color:</label>
+      <input type="color" id="colorPicker" value="#ff0000">
+      
+      <label>Line Width:</label>
+      <input type="range" id="lineWidth" min="1" max="10" value="3">
+      <span id="lineWidthValue">3</span>
+      
+      <button class="btn-clear" id="clearBtn">Clear Current Page</button>
+      <button class="btn-save" id="saveBtn">Save PDF</button>
+    </div>
+
+    <div class="canvas-container" id="canvasContainer">
+      <div class="page-controls">
+        <button id="prevPage">Previous Page</button>
+        <span id="pageInfo">Page 1 of 1</span>
+        <button id="nextPage">Next Page</button>
+      </div>
+      <canvas id="pdfCanvas"></canvas>
+    </div>
+
+    <div id="message"></div>
+  </div>
+
+  <script>
+    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+    let pdfDoc = null;
+    let currentPage = 1;
+    let totalPages = 0;
+    let canvas = document.getElementById('pdfCanvas');
+    let ctx = canvas.getContext('2d');
+    let isDrawing = false;
+    let currentPath = [];
+    let drawings = {}; // Store drawings by page number
+    let uploadedFilename = '';
+
+    const colorPicker = document.getElementById('colorPicker');
+    const lineWidthInput = document.getElementById('lineWidth');
+    const lineWidthValue = document.getElementById('lineWidthValue');
+
+    // Update line width display
+    lineWidthInput.addEventListener('input', (e) => {
+      lineWidthValue.textContent = e.target.value;
+    });
+
+    // File upload handler
+    document.getElementById('pdfFile').addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      const formData = new FormData();
+      formData.append('pdf', file);
+
+      try {
+        const response = await fetch('/upload', {
+          method: 'POST',
+          body: formData
+        });
+
+        const result = await response.json();
+        
+        if (result.success) {
+          uploadedFilename = result.filename;
+          loadPDF(result.path);
+          showMessage('PDF uploaded successfully!', 'success');
+        }
+      } catch (error) {
+        showMessage('Error uploading file: ' + error.message, 'error');
+      }
+    });
+
+    async function loadPDF(url) {
+      try {
+        pdfDoc = await pdfjsLib.getDocument(url).promise;
+        totalPages = pdfDoc.numPages;
+        currentPage = 1;
+        drawings = {};
+        
+        document.getElementById('toolbar').classList.add('active');
+        document.getElementById('canvasContainer').classList.add('active');
+        
+        renderPage(currentPage);
+      } catch (error) {
+        showMessage('Error loading PDF: ' + error.message, 'error');
+      }
+    }
+
+    async function renderPage(pageNum) {
+      const page = await pdfDoc.getPage(pageNum);
+      const viewport = page.getViewport({ scale: 1.5 });
+
+      canvas.width = viewport.width;
+      canvas.height = viewport.height;
+
+      // Store scale and dimensions for accurate coordinate mapping
+      canvas.dataset.scale = viewport.scale;
+      canvas.dataset.pdfWidth = viewport.width;
+      canvas.dataset.pdfHeight = viewport.height;
+
+      await page.render({
+        canvasContext: ctx,
+        viewport: viewport
+      }).promise;
+
+      // Redraw existing drawings for this page
+      if (drawings[pageNum]) {
+        drawings[pageNum].forEach(drawing => {
+          drawPath(drawing.points, drawing.color, drawing.lineWidth);
+        });
+      }
+
+      updatePageInfo();
+    }
+
+    function updatePageInfo() {
+      document.getElementById('pageInfo').textContent = `Page ${currentPage} of ${totalPages}`;
+      document.getElementById('prevPage').disabled = currentPage === 1;
+      document.getElementById('nextPage').disabled = currentPage === totalPages;
+    }
+
+    // Page navigation
+    document.getElementById('prevPage').addEventListener('click', () => {
+      if (currentPage > 1) {
+        currentPage--;
+        renderPage(currentPage);
+      }
+    });
+
+    document.getElementById('nextPage').addEventListener('click', () => {
+      if (currentPage < totalPages) {
+        currentPage++;
+        renderPage(currentPage);
+      }
+    });
+
+    // Drawing functionality
+    canvas.addEventListener('mousedown', startDrawing);
+    canvas.addEventListener('mousemove', draw);
+    canvas.addEventListener('mouseup', stopDrawing);
+    canvas.addEventListener('mouseout', stopDrawing);
+
+    // Touch support for mobile devices
+    canvas.addEventListener('touchstart', handleTouchStart);
+    canvas.addEventListener('touchmove', handleTouchMove);
+    canvas.addEventListener('touchend', stopDrawing);
+
+    function getCanvasCoordinates(e) {
+      const rect = canvas.getBoundingClientRect();
+      const scaleX = canvas.width / rect.width;
+      const scaleY = canvas.height / rect.height;
+      
+      const x = (e.clientX - rect.left) * scaleX;
+      const y = (e.clientY - rect.top) * scaleY;
+      
+      return { x, y };
+    }
+
+    function startDrawing(e) {
+      e.preventDefault();
+      isDrawing = true;
+      const coords = getCanvasCoordinates(e);
+      currentPath = [coords];
+      
+      // Draw a small dot at the starting point
+      ctx.strokeStyle = colorPicker.value;
+      ctx.lineWidth = lineWidthInput.value;
+      ctx.lineCap = 'round';
+      ctx.fillStyle = colorPicker.value;
+      ctx.beginPath();
+      ctx.arc(coords.x, coords.y, lineWidthInput.value / 2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    function draw(e) {
+      if (!isDrawing) return;
+      e.preventDefault();
+
+      const coords = getCanvasCoordinates(e);
+      currentPath.push(coords);
+
+      ctx.strokeStyle = colorPicker.value;
+      ctx.lineWidth = lineWidthInput.value;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+
+      ctx.beginPath();
+      const prevPoint = currentPath[currentPath.length - 2];
+      ctx.moveTo(prevPoint.x, prevPoint.y);
+      ctx.lineTo(coords.x, coords.y);
+      ctx.stroke();
+    }
+
+    function stopDrawing(e) {
+      if (isDrawing && currentPath.length > 0) {
+        if (!drawings[currentPage]) {
+          drawings[currentPage] = [];
+        }
+        // Store drawing with canvas dimensions for proper scaling when saving
+        drawings[currentPage].push({
+          points: [...currentPath],
+          color: colorPicker.value,
+          lineWidth: parseInt(lineWidthInput.value),
+          canvasWidth: canvas.width,
+          canvasHeight: canvas.height
+        });
+      }
+      isDrawing = false;
+      currentPath = [];
+    }
+
+    function handleTouchStart(e) {
+      e.preventDefault();
+      const touch = e.touches[0];
+      const mouseEvent = new MouseEvent('mousedown', {
+        clientX: touch.clientX,
+        clientY: touch.clientY
+      });
+      canvas.dispatchEvent(mouseEvent);
+    }
+
+    function handleTouchMove(e) {
+      e.preventDefault();
+      const touch = e.touches[0];
+      const mouseEvent = new MouseEvent('mousemove', {
+        clientX: touch.clientX,
+        clientY: touch.clientY
+      });
+      canvas.dispatchEvent(mouseEvent);
+    }
+
+    function drawPath(points, color, lineWidth) {
+      ctx.strokeStyle = color;
+      ctx.lineWidth = lineWidth;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+
+      ctx.beginPath();
+      ctx.moveTo(points[0].x, points[0].y);
+      
+      for (let i = 1; i < points.length; i++) {
+        ctx.lineTo(points[i].x, points[i].y);
+      }
+      
+      ctx.stroke();
+    }
+
+    // Clear current page
+    document.getElementById('clearBtn').addEventListener('click', () => {
+      drawings[currentPage] = [];
+      renderPage(currentPage);
+    });
+
+    // Save PDF
+    document.getElementById('saveBtn').addEventListener('click', async () => {
+      try {
+        const response = await fetch('/save', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            originalFile: uploadedFilename,
+            drawings: drawings
+          })
+        });
+
+        const result = await response.json();
+        
+        if (result.success) {
+          showMessage(
+            'PDF saved successfully! <a class="download-link" href="' + result.downloadUrl + '" download>Download PDF</a>',
+            'success'
+          );
+        } else {
+          showMessage('Error saving PDF: ' + result.error, 'error');
+        }
+      } catch (error) {
+        showMessage('Error saving PDF: ' + error.message, 'error');
+      }
+    });
+
+    function showMessage(text, type) {
+      const messageDiv = document.getElementById('message');
+      messageDiv.innerHTML = text;
+      messageDiv.className = 'message ' + type;
+      
+      setTimeout(() => {
+        messageDiv.innerHTML = '';
+        messageDiv.className = '';
+      }, 5000);
+    }
+  </script>
+</body>
+</html>
